@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab Bench — Recipe, Dilution & Protocols</title>
+  <style>
+    :root {
+      --bg: #f5f3ee;
+      --panel: #ffffff;
+      --ink: #1f2a24;
+      --muted: #6b7a72;
+      --line: #dcd9d0;
+      --accent: #3d6b52;
+      --accent-soft: #e6efe9;
+      --warn: #b5542b;
+      --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: 'IBM Plex Sans', -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      padding: 20px 18px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--panel);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: 0.01em;
+    }
+
+    header .tag {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    nav {
+      display: flex;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+      overflow-x: auto;
+    }
+
+    nav button {
+      font-family: var(--sans);
+      font-size: 0.85rem;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all .15s ease;
+    }
+
+    nav button.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    main {
+      padding: 16px;
+      max-width: 640px;
+      margin: 0 auto;
+      padding-bottom: 80px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .card h2 {
+      font-size: 0.95rem;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card h2 .num {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      margin-top: 10px;
+    }
+
+    label:first-of-type {
+      margin-top: 0;
+    }
+
+    select,
+    input {
+      width: 100%;
+      font-family: var(--sans);
+      font-size: 0.95rem;
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fcfcfb;
+      color: var(--ink);
+    }
+
+    select:focus,
+    input:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .row>div {
+      flex: 1;
+    }
+
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: var(--ink);
+    }
+
+    .check input {
+      width: auto;
+    }
+
+    .ingredient-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--line);
+    }
+
+    .ingredient-row:first-of-type {
+      border-top: none;
+      padding-top: 0;
+      margin-top: 14px;
+    }
+
+    .ingredient-row>div {
+      flex: 1;
+    }
+
+    .ingredient-row .rm {
+      flex: 0 0 auto;
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--warn);
+      border-radius: 8px;
+      width: 38px;
+      height: 38px;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    .add-btn {
+      margin-top: 12px;
+      width: 100%;
+      padding: 10px;
+      border: 1px dashed var(--accent);
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .result {
+      background: var(--accent-soft);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-top: 14px;
+    }
+
+    .result table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    .result td {
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .result td:last-child {
+      text-align: right;
+      font-family: var(--mono);
+      font-weight: 600;
+    }
+
+    .result .total {
+      border-top: 2px solid var(--accent);
+      margin-top: 6px;
+      padding-top: 8px;
+      font-weight: 700;
+    }
+
+    .result .total td:first-child {
+      color: var(--accent);
+    }
+
+    .result .fill-row td {
+      text-align: left;
+      font-family: var(--sans);
+      color: var(--accent);
+    }
+
+    .warning {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--warn);
+      background: #fbece4;
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+
+    .hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .section {
+      display: none;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .preset-grid button {
+      font-family: var(--sans);
+      font-size: 0.82rem;
+      padding: 10px 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fcfcfb;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .preset-grid button:hover {
+      border-color: var(--accent);
+    }
+
+    .swap-btn {
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-top: 10px;
+    }
+
+    /* ---- Protocol module ---- */
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .progress-bar {
+      flex: 1;
+      height: 6px;
+      background: var(--line);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width .2s ease;
+    }
+
+    .progress-label {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .step {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      overflow: hidden;
+      background: #fcfcfb;
+    }
+
+    .step.done {
+      background: var(--accent-soft);
+      border-color: #c9ddd2;
+    }
+
+    .step-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 12px;
+      cursor: pointer;
+    }
+
+    .step-head input[type=checkbox] {
+      width: 20px;
+      height: 20px;
+      margin-top: 1px;
+      flex: 0 0 auto;
+      accent-color: var(--accent);
+    }
+
+    .step-title {
+      flex: 1;
+    }
+
+    .step-title .stage {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .step-title .name {
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .step.done .step-title .name {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .step-meta {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 3px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .chevron {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 3px;
+      transition: transform .15s ease;
+    }
+
+    .step.open .chevron {
+      transform: rotate(90deg);
+    }
+
+    .step-body {
+      display: none;
+      padding: 0 12px 12px 42px;
+      font-size: 0.85rem;
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    .step.open .step-body {
+      display: block;
+    }
+
+    .step-body .timer-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: var(--accent-soft);
+      border-radius: 8px;
+    }
+
+    .step-body .timer-row .tlabel {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--accent);
+      flex: 0 0 auto;
+    }
+
+    .step-body .timer-display {
+      font-family: var(--mono);
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-left: auto;
+    }
+
+    .step-body .timer-row.running {
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    .step-body .timer-row.finished {
+      background: #fbece4;
+    }
+
+    .step-body .timer-row.finished .timer-display {
+      color: var(--warn);
+    }
+
+    .tbtn {
+      font-family: var(--sans);
+      font-size: 0.75rem;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--accent);
+      background: #fff;
+      color: var(--accent);
+      cursor: pointer;
+    }
+
+    .tbtn.active-bg {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .reagent-tag {
+      display: inline-block;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 1px 7px;
+      font-size: 0.75rem;
+      margin: 2px 4px 2px 0;
+      font-family: var(--mono);
+    }
+
+    .reset-btn {
+      width: 100%;
+      padding: 9px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.82rem;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    /* ---- Inventory module ---- */
+    .inv-search {
+      margin-bottom: 10px;
+    }
+
+    .inv-item {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      background: #fcfcfb;
+      overflow: hidden;
+    }
+
+    .inv-item.low {
+      border-color: #e3b9a4;
+    }
+
+    .inv-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 12px;
+      cursor: pointer;
+    }
+
+    .inv-head .info {
+      flex: 1;
+    }
+
+    .inv-head .iname {
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .inv-head .imeta {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 3px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .inv-head .amount-pill {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      flex: 0 0 auto;
+      white-space: nowrap;
+    }
+
+    .inv-item.low .amount-pill {
+      background: #fbece4;
+      color: var(--warn);
+    }
+
+    .inv-body {
+      display: none;
+      padding: 0 12px 12px;
+      border-top: 1px dashed var(--line);
+    }
+
+    .inv-item.open .inv-body {
+      display: block;
+    }
+
+    .inv-item.open .chevron {
+      transform: rotate(90deg);
+    }
+
+    .inv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .inv-grid .full {
+      grid-column: 1 / -1;
+    }
+
+    .inv-grid label {
+      margin-top: 0;
+    }
+
+    .inv-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .inv-actions button {
+      flex: 1;
+      padding: 9px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .inv-actions .save-btn {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .inv-actions .del-btn {
+      color: var(--warn);
+      border-color: #e3b9a4;
+    }
+
+    .add-item-btn {
+      width: 100%;
+      padding: 11px;
+      border: 1px dashed var(--accent);
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 12px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 30px 10px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .cat-pill {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="tag">Lab Bench · Demo</div>
+    <h1>Recipe & Dilution Calculator</h1>
+  </header>
+
+  <nav>
+    <button class="navbtn active" data-section="recipe">Recipe</button>
+    <button class="navbtn" data-section="dilution">Dilution (C1V1=C2V2)</button>
+    <button class="navbtn" data-section="serial">Serial dilution</button>
+    <button class="navbtn" data-section="protocol">Protocol</button>
+    <button class="navbtn" data-section="inventory">Inventory</button>
+  </nav>
+
+  <main>
+
+    <!-- RECIPE SECTION -->
+    <div class="section active" id="recipe">
+
+      <div class="card">
+        <h2><span class="num">01</span> Choose template</h2>
+        <div class="preset-grid" id="presetGrid"></div>
+        <div class="hint" id="templateNote" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <h2><span class="num">02</span> Batch size</h2>
+        <label>Target total volume (mL)</label>
+        <input type="number" id="totalVol" value="50" min="0" step="any">
+
+        <div class="row">
+          <div>
+            <label>Number of samples (optional)</label>
+            <input type="number" id="numSamples" placeholder="e.g. 8">
+          </div>
+          <div>
+            <label>Volume per sample (mL)</label>
+            <input type="number" id="perSampleVol" placeholder="e.g. 5">
+          </div>
+        </div>
+        <div class="hint">If samples × per-sample volume is filled, it overrides total volume above.</div>
+      </div>
+
+      <div class="card">
+        <h2><span class="num">03</span> Ingredients</h2>
+        <div id="ingredientList"></div>
+        <button class="add-btn" id="addIngredient">+ Add ingredient</button>
+      </div>
+
+      <div class="card">
+        <h2><span class="num">→</span> Result</h2>
+        <div class="result" id="recipeResult"></div>
+      </div>
+
+    </div>
+
+    <!-- DILUTION SECTION -->
+    <div class="section" id="dilution">
+      <div class="card">
+        <h2><span class="num">01</span> C1V1 = C2V2</h2>
+        <div class="row">
+          <div>
+            <label>Stock concentration (C1)</label>
+            <input type="number" id="d_c1" placeholder="e.g. 10">
+          </div>
+          <div>
+            <label>Unit</label>
+            <select id="d_c1unit">
+              <option>mM</option>
+              <option>M</option>
+              <option>µM</option>
+              <option>mg/mL</option>
+              <option>µg/mL</option>
+              <option>%</option>
+              <option>X</option>
+              <option selected>ratio (1:n)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Final concentration (C2)</label>
+            <input type="number" id="d_c2" placeholder="e.g. 500" value="500">
+          </div>
+          <div>
+            <label>Unit</label>
+            <select id="d_c2unit">
+              <option>mM</option>
+              <option>M</option>
+              <option>µM</option>
+              <option>mg/mL</option>
+              <option>µg/mL</option>
+              <option>%</option>
+              <option>X</option>
+              <option selected>(same as C1, i.e. 1:n)</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Final volume needed</label>
+        <div class="row">
+          <div><input type="number" id="d_v2" placeholder="e.g. 1" value="1"></div>
+          <div>
+            <select id="d_v2unit">
+              <option>mL</option>
+              <option>µL</option>
+              <option>L</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="hint">Tip: for an antibody dilution like 1:500, set C1 unit to "ratio (1:n)" and enter 500 in the C1
+          field (the "n"), leave C2 = 1.</div>
+      </div>
+
+      <div class="card">
+        <h2><span class="num">→</span> Result</h2>
+        <div class="result" id="dilutionResult"></div>
+      </div>
+    </div>
+
+    <!-- SERIAL DILUTION SECTION -->
+    <div class="section" id="serial">
+      <div class="card">
+        <h2><span class="num">01</span> Serial dilution series</h2>
+        <div class="row">
+          <div>
+            <label>Starting concentration</label>
+            <input type="number" id="s_start" value="1" placeholder="e.g. 1">
+          </div>
+          <div>
+            <label>Unit</label>
+            <input type="text" id="s_unit" value="mg/mL" placeholder="mg/mL">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Dilution factor (e.g. 2 for 1:2)</label>
+            <input type="number" id="s_factor" value="2" min="1.0001" step="any">
+          </div>
+          <div>
+            <label>Number of steps</label>
+            <input type="number" id="s_steps" value="6" min="1" step="1">
+          </div>
+        </div>
+        <label>Volume per tube</label>
+        <div class="row">
+          <div><input type="number" id="s_vol" value="500" step="any"></div>
+          <div>
+            <select id="s_volunit">
+              <option>µL</option>
+              <option>mL</option>
+            </select>
+          </div>
+        </div>
+        <div class="hint">Each tube: transfer (volume ÷ factor) from the previous tube into (volume − that amount) of
+          diluent.</div>
+      </div>
+
+      <div class="card">
+        <h2><span class="num">→</span> Result</h2>
+        <div class="result" id="serialResult"></div>
+      </div>
+    </div>
+
+    <!-- PROTOCOL SECTION -->
+    <div class="section" id="protocol">
+      <div class="card">
+        <h2><span class="num">01</span> Choose protocol</h2>
+        <div class="preset-grid" id="protocolGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="progress-wrap">
+          <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="progress-label" id="progressLabel">0 / 0</div>
+        </div>
+        <h2 style="margin-top:10px;"><span class="num">→</span> <span id="protocolTitle">Steps</span></h2>
+        <div id="stepList"></div>
+        <button class="reset-btn" id="resetProtocol">Reset checklist & timers</button>
+      </div>
+    </div>
+
+    <!-- INVENTORY SECTION -->
+    <div class="section" id="inventory">
+      <div class="card">
+        <h2><span class="num">→</span> Reagent inventory</h2>
+        <input type="text" class="inv-search" id="invSearch" placeholder="Search by name, category, location, lot#...">
+        <button class="add-item-btn" id="invAdd">+ Add reagent</button>
+        <div id="invList"></div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    // ---------- Templates ----------
+    const TEMPLATES = {
+      pbs: {
+        name: "PBS (1X)",
+        type: "fixed",
+        note: "From 10X stock, diluted 1:10 to 1X. For your target volume, add (volume ÷ 10) of 10X stock and fill the rest with water — or use the Dilution tab for an exact calculation.",
+        ingredients: []
+      },
+      tbe: {
+        name: "10X TBE",
+        type: "fixed",
+        defaultVolMl: 1000,
+        ingredients: [
+          { name: "Tris base", mode: "concPerL", amount: 108, unit: "g" },
+          { name: "Boric acid", mode: "concPerL", amount: 55, unit: "g" },
+          { name: "EDTA (0.5M)", mode: "concPerL", amount: 40, unit: "mL" },
+        ]
+      },
+      lbmedia: {
+        name: "LB media",
+        type: "fixed",
+        defaultVolMl: 1000,
+        note: "Fill to volume with H₂O. For plates, add agar 15 g/L.",
+        ingredients: [
+          { name: "NaCl", mode: "concPerL", amount: 10, unit: "g" },
+          { name: "Tryptone", mode: "concPerL", amount: 10, unit: "g" },
+          { name: "Yeast extract", mode: "concPerL", amount: 5, unit: "g" },
+        ]
+      },
+      ngmplates: {
+        name: "NGM plates",
+        type: "fixed",
+        defaultVolMl: 1000,
+        note: "Nematode growth medium. Autoclave before pouring plates.",
+        ingredients: [
+          { name: "NaCl", mode: "concPerL", amount: 3, unit: "g" },
+          { name: "Agar", mode: "concPerL", amount: 17, unit: "g" },
+          { name: "Bacto-peptone", mode: "concPerL", amount: 2.5, unit: "g" },
+        ]
+      },
+      runningbuffer10x: {
+        name: "10X Running buffer (Tris-Glycine)",
+        type: "fixed",
+        defaultVolMl: 1000,
+        fillFromMl: 800,
+        note: "pH 8.3.",
+        ingredients: [
+          { name: "Tris base", mode: "concPerL", amount: 30, unit: "g" },
+          { name: "Glycine", mode: "concPerL", amount: 144, unit: "g" },
+        ]
+      },
+      sdspage: {
+        name: "SDS-PAGE running buffer (1X)",
+        type: "fixed",
+        defaultVolMl: 1000,
+        note: "Tris-Glycine-SDS running buffer, ready to use at 1X.",
+        ingredients: [
+          { name: "10X running buffer", mode: "concPerL", amount: 100, unit: "mL" },
+          { name: "10% SDS", mode: "concPerL", amount: 10, unit: "mL" },
+        ]
+      },
+      transferbuffer: {
+        name: "Transfer buffer (1X)",
+        type: "fixed",
+        defaultVolMl: 1000,
+        note: "Western blot wet/semi-dry transfer buffer.",
+        ingredients: [
+          { name: "10X running buffer", mode: "concPerL", amount: 100, unit: "mL" },
+          { name: "Methanol", mode: "concPerL", amount: 200, unit: "mL" },
+        ]
+      },
+      blocking: {
+        name: "Western blot blocking buffer",
+        type: "fixed",
+        note: "5% non-fat milk (or BSA) in 1X TBST. TBS is from 10X stock, diluted 1:10 — add (volume ÷ 10) of 10X TBS stock and fill the rest with water (or use the Dilution tab for an exact calculation), then add the milk powder and Tween-20 below.",
+        ingredients: [
+          { name: "Non-fat milk powder", mode: "concPerL", amount: 50, unit: "g" },
+          { name: "Tween-20", mode: "concPercent", amount: 0.1 },
+        ]
+      },
+      pcr: {
+        name: "PCR master mix (per reaction → batch)",
+        type: "perReaction",
+        note: "Enter per-reaction volumes; scaled to sample number.",
+        ingredients: [
+          { name: "Pfu buffer 10X", mode: "perRxn", amount: 2.5 },
+          { name: "dNTP (10mM)", mode: "perRxn", amount: 0.5 },
+          { name: "Template DNA", mode: "perRxn", amount: 1 },
+          { name: "Primer forward (10 µM)", mode: "perRxn", amount: 1.25 },
+          { name: "Primer reverse (10 µM)", mode: "perRxn", amount: 1.25 },
+          { name: "Pfu turbo AD", mode: "perRxn", amount: 0.5 },
+        ],
+        rxnVolume: 25
+      },
+      custom: {
+        name: "Custom recipe",
+        type: "fixed",
+        note: "Build your own ingredient list from scratch.",
+        ingredients: [
+          { name: "Reagent 1", mode: "concPerL", amount: 1, unit: "g" },
+        ]
+      }
+    };
+
+    let currentTemplate = "pbs";
+    let ingredients = [];
+
+    const presetGrid = document.getElementById('presetGrid');
+    Object.entries(TEMPLATES).forEach(([key, t]) => {
+      const btn = document.createElement('button');
+      btn.textContent = t.name;
+      btn.dataset.key = key;
+      btn.addEventListener('click', () => loadTemplate(key));
+      presetGrid.appendChild(btn);
+    });
+
+    function loadTemplate(key) {
+      currentTemplate = key;
+      ingredients = JSON.parse(JSON.stringify(TEMPLATES[key].ingredients));
+      [...presetGrid.children].forEach(b => b.style.borderColor = (b.dataset.key === key ? 'var(--accent)' : 'var(--line)'));
+      document.getElementById('templateNote').innerHTML = TEMPLATES[key].note || '';
+      if (TEMPLATES[key].defaultVolMl) {
+        document.getElementById('totalVol').value = TEMPLATES[key].defaultVolMl;
+      }
+      renderIngredients();
+      computeRecipe();
+    }
+
+    // ---------- Ingredient rendering ----------
+    const ingredientList = document.getElementById('ingredientList');
+
+    function renderIngredients() {
+      ingredientList.innerHTML = '';
+      ingredients.forEach((ing, idx) => {
+        const row = document.createElement('div');
+        row.className = 'ingredient-row';
+
+        let fieldsHtml = '';
+        if (ing.mode === 'concPerL') {
+          fieldsHtml = `
+        <div>
+          <label>Name</label>
+          <input data-field="name" data-idx="${idx}" value="${ing.name}">
+        </div>
+        <div>
+          <label>Amount per liter</label>
+          <div class="row">
+            <input data-field="amount" data-idx="${idx}" type="number" value="${ing.amount}" step="any">
+            <select data-field="unit" data-idx="${idx}">
+              ${['g', 'mL', 'mg'].map(u => `<option ${u === ing.unit ? 'selected' : ''}>${u}/L</option>`).join('')}
+            </select>
+          </div>
+        </div>`;
+        } else if (ing.mode === 'concPercent') {
+          fieldsHtml = `
+        <div>
+          <label>Name</label>
+          <input data-field="name" data-idx="${idx}" value="${ing.name}">
+        </div>
+        <div>
+          <label>Final concentration (%)</label>
+          <input data-field="amount" data-idx="${idx}" type="number" value="${ing.amount}" step="any">
+        </div>`;
+        } else if (ing.mode === 'perRxn') {
+          fieldsHtml = `
+        <div>
+          <label>Name</label>
+          <input data-field="name" data-idx="${idx}" value="${ing.name}">
+        </div>
+        <div>
+          <label>Per-reaction volume (µL)</label>
+          <input data-field="amount" data-idx="${idx}" type="number" value="${ing.amount}" step="any">
+        </div>`;
+        }
+
+        row.innerHTML = fieldsHtml + `<button class="rm" data-idx="${idx}" title="Remove">×</button>`;
+        ingredientList.appendChild(row);
+      });
+
+      // bind listeners
+      ingredientList.querySelectorAll('input, select').forEach(el => {
+        el.addEventListener('input', onIngredientChange);
+      });
+      ingredientList.querySelectorAll('.rm').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const idx = +e.target.dataset.idx;
+          ingredients.splice(idx, 1);
+          renderIngredients();
+          computeRecipe();
+        });
+      });
+    }
+
+    function onIngredientChange(e) {
+      const idx = +e.target.dataset.idx;
+      const field = e.target.dataset.field;
+      let val = e.target.value;
+      if (['amount'].includes(field)) val = parseFloat(val);
+      ingredients[idx][field] = val;
+      computeRecipe();
+    }
+
+    document.getElementById('addIngredient').addEventListener('click', () => {
+      ingredients.push({ name: "New reagent", mode: "concPerL", amount: 1, unit: "g" });
+      renderIngredients();
+      computeRecipe();
+    });
+
+    // ---------- Recipe computation ----------
+    function getEffectiveTotalVolMl() {
+      const ns = parseFloat(document.getElementById('numSamples').value);
+      const pv = parseFloat(document.getElementById('perSampleVol').value);
+      if (!isNaN(ns) && !isNaN(pv) && ns > 0 && pv > 0) {
+        return ns * pv;
+      }
+      return parseFloat(document.getElementById('totalVol').value) || 0;
+    }
+
+    function fmt(n) {
+      if (!isFinite(n)) return '—';
+      if (Math.abs(n) >= 1000) return n.toFixed(0);
+      if (Math.abs(n) >= 1) return (Math.round(n * 100) / 100).toString();
+      return (Math.round(n * 10000) / 10000).toString();
+    }
+
+    function computeRecipe() {
+      const targetMl = getEffectiveTotalVolMl();
+      const tpl = TEMPLATES[currentTemplate];
+
+      let rows = [];
+      let warnings = [];
+      let usedVolumeMl = 0; // volume contributed by liquid stock additions (for "fill to" calc)
+
+      ingredients.forEach(ing => {
+        if (ing.mode === 'concPerL') {
+          // amount per liter -> scale to target volume
+          const amt = (ing.amount || 0) * (targetMl / 1000);
+          rows.push({ label: ing.name, value: amt, unit: (ing.unit || 'g') });
+        } else if (ing.mode === 'concPercent') {
+          // final % v/v -> volume = pct/100 * total
+          const amt = ((ing.amount || 0) / 100) * targetMl;
+          usedVolumeMl += amt;
+          rows.push({ label: ing.name, value: amt, unit: 'mL' });
+        } else if (ing.mode === 'perRxn') {
+          const ns = parseFloat(document.getElementById('numSamples').value) || 1;
+          const amt = (ing.amount || 0) * ns;
+          rows.push({ label: ing.name, value: amt, unit: 'µL', sub: `${fmt(ing.amount)} µL × ${fmt(ns)} rxn` });
+        }
+      });
+
+      // does this recipe need a "fill to volume" step?
+      const needsFillTo = (tpl.type === 'fixed') && usedVolumeMl < targetMl - 1e-9 && ingredients.length > 0;
+
+      // render
+      const out = document.getElementById('recipeResult');
+      let html = '<table>';
+      rows.forEach(r => {
+        html += `<tr><td>${r.label}${r.sub ? `<div class="hint" style="margin:2px 0 0;">${r.sub}</div>` : ''}</td><td>${fmt(r.value)} ${r.unit}</td></tr>`;
+      });
+
+      if (tpl.type === 'perReaction') {
+        const ns = parseFloat(document.getElementById('numSamples').value) || 1;
+        const perRxnTotal = ingredients.reduce((s, i) => s + (i.amount || 0), 0);
+        html += `<tr class="total"><td>Total reaction volume</td><td>${fmt(perRxnTotal)} µL × ${fmt(ns)}</td></tr>`;
+        html += `<tr class="total"><td>Master mix total</td><td>${fmt(perRxnTotal * ns)} µL</td></tr>`;
+      } else if (needsFillTo) {
+        let fillLabel = `Fill H₂O to ${fmt(targetMl)} mL`;
+        if (tpl.fillFromMl && tpl.defaultVolMl) {
+          const scaledFrom = tpl.fillFromMl * (targetMl / tpl.defaultVolMl);
+          fillLabel += ` <span class="hint" style="display:inline;">(start with ~${fmt(scaledFrom)} mL H₂O)</span>`;
+        }
+        html += `<tr class="total fill-row"><td colspan="2">${fillLabel}</td></tr>`;
+      } else {
+        html += `<tr class="total"><td>Total volume</td><td>${fmt(targetMl)} mL</td></tr>`;
+      }
+
+      html += '</table>';
+      if (warnings.length) {
+        html += warnings.map(w => `<div class="warning">⚠ ${w}</div>`).join('');
+      }
+      out.innerHTML = html;
+    }
+
+    // listeners for batch inputs
+    ['totalVol', 'numSamples', 'perSampleVol'].forEach(id => {
+      document.getElementById(id).addEventListener('input', computeRecipe);
+    });
+
+    // init
+    loadTemplate('pbs');
+
+    // ---------- Navigation ----------
+    document.querySelectorAll('.navbtn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.navbtn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.section).classList.add('active');
+      });
+    });
+
+    // ---------- Dilution calculator ----------
+    function computeDilution() {
+      const c1 = parseFloat(document.getElementById('d_c1').value);
+      const c2 = parseFloat(document.getElementById('d_c2').value);
+      let v2 = parseFloat(document.getElementById('d_v2').value);
+      const v2unit = document.getElementById('d_v2unit').value;
+      const c1unit = document.getElementById('d_c1unit').value;
+
+      const out = document.getElementById('dilutionResult');
+
+      // normalize v2 to mL
+      let v2ml = v2;
+      if (v2unit === 'µL') v2ml = v2 / 1000;
+      if (v2unit === 'L') v2ml = v2 * 1000;
+
+      if (isNaN(c1) || isNaN(c2) || isNaN(v2) || c1 <= 0) {
+        out.innerHTML = `<div class="hint">Enter stock concentration, final concentration, and final volume.</div>`;
+        return;
+      }
+
+      let v1ml;
+      if (c1unit.startsWith('ratio')) {
+        // c1 entered as "n" of 1:n; treat as dilution factor
+        v1ml = v2ml / c1;
+      } else {
+        v1ml = (c2 / c1) * v2ml;
+      }
+
+      const diluentMl = v2ml - v1ml;
+
+      if (v1ml > v2ml) {
+        out.innerHTML = `<div class="warning">⚠ Stock concentration is too low for this dilution — required stock volume (${fmt(v1ml)} mL) exceeds final volume.</div>`;
+        return;
+      }
+      if (v1ml <= 0) {
+        out.innerHTML = `<div class="hint">Check inputs.</div>`;
+        return;
+      }
+
+      // choose nicer units if very small
+      const dispVol = (ml) => {
+        if (ml < 0.01) return `${fmt(ml * 1000)} µL`;
+        if (ml < 1) return `${fmt(ml * 1000)} µL`;
+        return `${fmt(ml)} mL`;
+      };
+
+      let html = '<table>';
+      html += `<tr><td>Stock to add (V1)</td><td>${dispVol(v1ml)}</td></tr>`;
+      html += `<tr><td>Diluent to add</td><td>${dispVol(diluentMl)}</td></tr>`;
+      html += `<tr class="total"><td>Final volume</td><td>${dispVol(v2ml)}</td></tr>`;
+      html += '</table>';
+
+      if (c1unit.startsWith('ratio')) {
+        html += `<div class="hint">Calculated as a 1:${fmt(c1)} dilution.</div>`;
+      }
+
+      out.innerHTML = html;
+    }
+    ['d_c1', 'd_c2', 'd_v2', 'd_c1unit', 'd_c2unit', 'd_v2unit'].forEach(id => {
+      document.getElementById(id).addEventListener('input', computeDilution);
+      document.getElementById(id).addEventListener('change', computeDilution);
+    });
+    computeDilution();
+
+    // ---------- Serial dilution ----------
+    function computeSerial() {
+      const start = parseFloat(document.getElementById('s_start').value);
+      const unit = document.getElementById('s_unit').value || '';
+      const factor = parseFloat(document.getElementById('s_factor').value);
+      const steps = parseInt(document.getElementById('s_steps').value);
+      const vol = parseFloat(document.getElementById('s_vol').value);
+      const volunit = document.getElementById('s_volunit').value;
+
+      const out = document.getElementById('serialResult');
+      if (isNaN(start) || isNaN(factor) || factor <= 1 || isNaN(steps) || steps < 1 || isNaN(vol) || vol <= 0) {
+        out.innerHTML = `<div class="hint">Enter valid starting concentration, dilution factor (&gt;1), number of steps, and volume per tube.</div>`;
+        return;
+      }
+
+      const transferVol = vol / factor;
+      const diluentVol = vol - transferVol;
+
+      let html = '<table>';
+      let conc = start;
+      for (let i = 1; i <= steps; i++) {
+        conc = (i === 1) ? start / factor : conc / factor;
+        html += `<tr><td>Tube ${i}</td><td>${fmt(conc)} ${unit}</td></tr>`;
+      }
+      html += '</table>';
+      html += `<div class="hint" style="margin-top:8px;">
+    For each tube: add <b>${fmt(diluentVol)} ${volunit}</b> diluent, then transfer <b>${fmt(transferVol)} ${volunit}</b> from the previous tube (or from stock for tube 1) and mix.
+  </div>`;
+      out.innerHTML = html;
+    }
+    ['s_start', 's_unit', 's_factor', 's_steps', 's_vol', 's_volunit'].forEach(id => {
+      document.getElementById(id).addEventListener('input', computeSerial);
+      document.getElementById(id).addEventListener('change', computeSerial);
+    });
+    computeSerial();
+
+    // ---------- Protocol checklist ----------
+    const PROTOCOLS = {
+      western: {
+        name: "Western blot",
+        steps: [
+          { stage: "Prep", name: "Prepare gel", note: "Use precast gel or pour your own (e.g. 10% SDS-PAGE). Assemble in tank, remove comb, rinse wells with running buffer.", reagents: ["SDS-PAGE gel", "1X running buffer"] },
+          { stage: "Prep", name: "Prepare samples", note: "Mix samples with loading buffer, denature at 95°C.", timerSec: 5 * 60, reagents: ["Loading buffer"] },
+          { stage: "Run", name: "Load samples", note: "Load ladder + samples into wells carefully, avoid bubbles or overflow." },
+          { stage: "Run", name: "Run gel", note: "Run at constant voltage until dye front reaches bottom of gel.", timerSec: 60 * 60, reagents: ["1X running buffer"] },
+          { stage: "Transfer", name: "Transfer to membrane", note: "Assemble transfer sandwich (sponge–paper–gel–membrane–paper–sponge), check orientation. Run transfer.", timerSec: 60 * 60, reagents: ["Transfer buffer", "PVDF/nitrocellulose membrane"] },
+          { stage: "Block", name: "Block membrane", note: "Incubate membrane in blocking buffer with gentle rocking.", timerSec: 60 * 60, reagents: ["Blocking buffer (5% milk/BSA)"] },
+          { stage: "Antibody", name: "Primary antibody incubation", note: "Dilute primary antibody in blocking buffer per datasheet (e.g. 1:1000). Incubate — often overnight at 4°C.", timerSec: 12 * 60 * 60, reagents: ["Primary antibody"] },
+          { stage: "Wash", name: "Wash (3 × 10 min)", note: "Wash membrane in TBST, 3 washes, 10 min each with rocking.", timerSec: 10 * 60, reagents: ["TBST"] },
+          { stage: "Antibody", name: "Secondary antibody incubation", note: "Dilute HRP-conjugated secondary in blocking buffer (e.g. 1:5000). Incubate at room temp.", timerSec: 60 * 60, reagents: ["Secondary antibody-HRP"] },
+          { stage: "Wash", name: "Wash (3 × 10 min)", note: "Repeat wash step in TBST.", timerSec: 10 * 60, reagents: ["TBST"] },
+          { stage: "Image", name: "Develop & image", note: "Apply ECL substrate, image on chemiluminescence imager. Check exposure time for saturation.", reagents: ["ECL substrate"] },
+        ]
+      },
+      pcr_setup: {
+        name: "PCR setup",
+        steps: [
+          { stage: "Prep", name: "Thaw reagents", note: "Thaw master mix, primers, template on ice. Keep enzyme cold until use." },
+          { stage: "Prep", name: "Prepare master mix", note: "Combine master mix + primers + water per calculator. Mix well, keep on ice.", reagents: ["2X master mix", "Primers", "Water"] },
+          { stage: "Setup", name: "Aliquot to tubes/plate", note: "Dispense master mix into each tube/well." },
+          { stage: "Setup", name: "Add template", note: "Add template DNA/cDNA to each reaction. Include NTC (no template control)." },
+          { stage: "Run", name: "Run thermocycler", note: "Load program (denature → anneal → extend cycles → final extension). Confirm correct program selected before starting.", timerSec: 90 * 60 },
+          { stage: "Post", name: "Store / run gel", note: "Store products at 4°C or run on agarose gel to check.", reagents: ["Agarose gel", "TAE buffer"] },
+        ]
+      },
+      cell_passage: {
+        name: "Cell passage / split",
+        steps: [
+          { stage: "Prep", name: "Warm reagents", note: "Pre-warm media, PBS, and trypsin/dissociation reagent to 37°C.", timerSec: 15 * 60 },
+          { stage: "Wash", name: "Aspirate media & wash", note: "Remove old media, wash cells with PBS to remove residual serum.", reagents: ["PBS"] },
+          { stage: "Dissociate", name: "Add dissociation reagent", note: "Add trypsin/TrypLE, incubate at 37°C until cells detach.", timerSec: 5 * 60, reagents: ["Trypsin/TrypLE"] },
+          { stage: "Neutralize", name: "Neutralize & collect", note: "Add complete media to neutralize, collect cell suspension into tube." },
+          { stage: "Count", name: "Count cells", note: "Mix with trypan blue, count on hemocytometer or automated counter." },
+          { stage: "Seed", name: "Seed new plate/flask", note: "Dilute to target seeding density, plate into new vessel with fresh media.", reagents: ["Complete media"] },
+          { stage: "Incubate", name: "Return to incubator", note: "Place at 37°C, 5% CO2. Check confluency next day.", timerSec: 24 * 60 * 60 },
+        ]
+      },
+    };
+
+    let currentProtocolKey = 'western';
+    let protocolState = {}; // {key: {stepStates: [...], }}
+
+    function loadProtocolState(key) {
+      const saved = protocolState[key];
+      if (saved) return saved;
+      const tpl = PROTOCOLS[key];
+      const state = {
+        stepStates: tpl.steps.map(() => ({ done: false, open: false })),
+        timers: tpl.steps.map(s => ({
+          total: s.timerSec || 0,
+          remaining: s.timerSec || 0,
+          running: false,
+          intervalId: null,
+          finished: false,
+        }))
+      };
+      protocolState[key] = state;
+      return state;
+    }
+
+    const protocolGrid = document.getElementById('protocolGrid');
+    Object.entries(PROTOCOLS).forEach(([key, p]) => {
+      const btn = document.createElement('button');
+      btn.textContent = p.name;
+      btn.dataset.key = key;
+      btn.addEventListener('click', () => loadProtocol(key));
+      protocolGrid.appendChild(btn);
+    });
+
+    function loadProtocol(key) {
+      currentProtocolKey = key;
+      [...protocolGrid.children].forEach(b => b.style.borderColor = (b.dataset.key === key ? 'var(--accent)' : 'var(--line)'));
+      document.getElementById('protocolTitle').textContent = PROTOCOLS[key].name + ' — steps';
+      renderProtocol();
+    }
+
+    function formatTime(sec) {
+      sec = Math.max(0, Math.round(sec));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function renderProtocol() {
+      const tpl = PROTOCOLS[currentProtocolKey];
+      const state = loadProtocolState(currentProtocolKey);
+      const stepList = document.getElementById('stepList');
+      stepList.innerHTML = '';
+
+      tpl.steps.forEach((step, idx) => {
+        const ss = state.stepStates[idx];
+        const tm = state.timers[idx];
+
+        const div = document.createElement('div');
+        div.className = 'step' + (ss.done ? ' done' : '') + (ss.open ? ' open' : '');
+
+        let metaParts = [];
+        if (step.timerSec) metaParts.push(`⏱ ${formatTime(step.timerSec)}`);
+        if (step.reagents) metaParts.push(`${step.reagents.length} reagent${step.reagents.length > 1 ? 's' : ''}`);
+
+        let bodyHtml = `<div>${step.note || ''}</div>`;
+        if (step.reagents) {
+          bodyHtml += `<div style="margin-top:6px;">${step.reagents.map(r => `<span class="reagent-tag">${r}</span>`).join('')}</div>`;
+        }
+        if (step.timerSec) {
+          bodyHtml += `
+        <div class="timer-row ${tm.running ? 'running' : ''} ${tm.finished ? 'finished' : ''}" data-idx="${idx}">
+          <span class="tlabel">Timer</span>
+          <button class="tbtn start-btn" data-idx="${idx}">${tm.running ? 'Pause' : (tm.remaining < tm.total && tm.remaining > 0 ? 'Resume' : 'Start')}</button>
+          <button class="tbtn reset-tbtn" data-idx="${idx}">Reset</button>
+          <span class="timer-display" data-idx="${idx}">${tm.finished ? 'Done' : formatTime(tm.remaining)}</span>
+        </div>`;
+        }
+
+        div.innerHTML = `
+      <div class="step-head" data-idx="${idx}">
+        <input type="checkbox" class="done-check" data-idx="${idx}" ${ss.done ? 'checked' : ''}>
+        <div class="step-title">
+          <span class="stage">${step.stage}</span>
+          <span class="name">${step.name}</span>
+          <div class="step-meta">${metaParts.join(' · ')}</div>
+        </div>
+        <span class="chevron">▶</span>
+      </div>
+      <div class="step-body">${bodyHtml}</div>
+    `;
+        stepList.appendChild(div);
+      });
+
+      // bind events
+      stepList.querySelectorAll('.step-head').forEach(head => {
+        head.addEventListener('click', (e) => {
+          if (e.target.classList.contains('done-check')) return;
+          const idx = +head.dataset.idx;
+          state.stepStates[idx].open = !state.stepStates[idx].open;
+          renderProtocol();
+        });
+      });
+      stepList.querySelectorAll('.done-check').forEach(cb => {
+        cb.addEventListener('change', (e) => {
+          const idx = +e.target.dataset.idx;
+          state.stepStates[idx].done = e.target.checked;
+          renderProtocol();
+          updateProgress();
+        });
+      });
+      stepList.querySelectorAll('.start-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleTimer(+btn.dataset.idx);
+        });
+      });
+      stepList.querySelectorAll('.reset-tbtn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          resetTimer(+btn.dataset.idx);
+        });
+      });
+
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const tpl = PROTOCOLS[currentProtocolKey];
+      const state = loadProtocolState(currentProtocolKey);
+      const done = state.stepStates.filter(s => s.done).length;
+      const total = tpl.steps.length;
+      document.getElementById('progressFill').style.width = `${(done / total) * 100}%`;
+      document.getElementById('progressLabel').textContent = `${done} / ${total}`;
+    }
+
+    function toggleTimer(idx) {
+      const state = loadProtocolState(currentProtocolKey);
+      const tm = state.timers[idx];
+      if (tm.finished) return;
+
+      if (tm.running) {
+        clearInterval(tm.intervalId);
+        tm.running = false;
+      } else {
+        tm.running = true;
+        tm.intervalId = setInterval(() => {
+          tm.remaining -= 1;
+          if (tm.remaining <= 0) {
+            tm.remaining = 0;
+            tm.running = false;
+            tm.finished = true;
+            clearInterval(tm.intervalId);
+            notifyTimerDone(idx);
+          }
+          // light DOM update without full re-render to avoid losing scroll
+          const display = document.querySelector(`.timer-display[data-idx="${idx}"]`);
+          const row = document.querySelector(`.timer-row[data-idx="${idx}"]`);
+          const startBtn = document.querySelector(`.start-btn[data-idx="${idx}"]`);
+          if (display) display.textContent = tm.finished ? 'Done' : formatTime(tm.remaining);
+          if (row) {
+            row.classList.toggle('running', tm.running);
+            row.classList.toggle('finished', tm.finished);
+          }
+          if (startBtn && tm.finished) startBtn.textContent = 'Start';
+        }, 1000);
+      }
+      renderProtocol();
+    }
+
+    function resetTimer(idx) {
+      const state = loadProtocolState(currentProtocolKey);
+      const tm = state.timers[idx];
+      if (tm.intervalId) clearInterval(tm.intervalId);
+      const tpl = PROTOCOLS[currentProtocolKey];
+      tm.total = tpl.steps[idx].timerSec || 0;
+      tm.remaining = tm.total;
+      tm.running = false;
+      tm.finished = false;
+      renderProtocol();
+    }
+
+    function notifyTimerDone(idx) {
+      const tpl = PROTOCOLS[currentProtocolKey];
+      const stepName = tpl.steps[idx].name;
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('Timer done', { body: stepName });
+      }
+      // simple beep via WebAudio
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.frequency.value = 880;
+        gain.gain.value = 0.15;
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, 400);
+      } catch (e) { }
+    }
+
+    document.getElementById('resetProtocol').addEventListener('click', () => {
+      const state = loadProtocolState(currentProtocolKey);
+      state.timers.forEach(tm => { if (tm.intervalId) clearInterval(tm.intervalId); });
+      delete protocolState[currentProtocolKey];
+      renderProtocol();
+    });
+
+    // request notification permission once user interacts with protocol tab
+    document.querySelector('[data-section="protocol"]').addEventListener('click', () => {
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+    }, { once: true });
+
+    loadProtocol('western');
+
+    // ---------- Reagent inventory ----------
+    const INV_KEY = 'labbench_inventory_v1';
+    const INV_CATEGORIES = ['Antibody', 'Enzyme', 'Primer', 'Media', 'Chemical', 'Kit', 'Other'];
+
+    const SEED_INVENTORY = [
+      { id: 'seed1', name: 'Anti-GAPDH (rabbit)', category: 'Antibody', vendor: 'Cell Signaling', catalog: '2118S', lot: '14', storage: '-20°C', location: 'Freezer A · Shelf2 · BoxA · B07', expiry: '2027-03-01', amount: '~80 µL', owner: 'Alice' },
+      { id: 'seed2', name: 'Taq DNA Polymerase', category: 'Enzyme', vendor: 'NEB', catalog: 'M0273', lot: '10092233', storage: '-20°C', location: 'Freezer A · Shelf1 · BoxC', expiry: '2026-11-15', amount: '~60%', owner: 'Alice' },
+      { id: 'seed3', name: '10X TBS stock', category: 'Chemical', vendor: 'In-house', catalog: '', lot: '', storage: 'RT', location: 'Bench · Shelf3', expiry: '2026-09-01', amount: '~500 mL', owner: 'Lab' },
+    ];
+
+    function loadInventory() {
+      try {
+        const raw = localStorage.getItem(INV_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) { }
+      return SEED_INVENTORY.slice();
+    }
+    function saveInventory(items) {
+      try { localStorage.setItem(INV_KEY, JSON.stringify(items)); } catch (e) { }
+    }
+
+    let inventory = loadInventory();
+    let invOpenId = null; // currently open/editing item id
+    let invDraft = {}; // draft edits keyed by id
+
+    function newInvItem() {
+      return {
+        id: 'inv_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        name: '', category: 'Chemical', vendor: '', catalog: '', lot: '',
+        storage: '', location: '', expiry: '', amount: '', owner: '',
+        _isNew: true,
+      };
+    }
+
+    function isLowAmount(item) {
+      const a = (item.amount || '').toLowerCase();
+      if (a.includes('low')) return true;
+      const pctMatch = a.match(/(\d+(\.\d+)?)\s*%/);
+      if (pctMatch && parseFloat(pctMatch[1]) <= 15) return true;
+      return false;
+    }
+
+    function isExpiringSoon(item) {
+      if (!item.expiry) return false;
+      const d = new Date(item.expiry);
+      if (isNaN(d)) return false;
+      const days = (d - new Date()) / (1000 * 60 * 60 * 24);
+      return days < 30;
+    }
+
+    function renderInventory() {
+      const list = document.getElementById('invList');
+      const q = (document.getElementById('invSearch').value || '').toLowerCase().trim();
+
+      const filtered = inventory.filter(item => {
+        if (!q) return true;
+        const hay = [item.name, item.category, item.vendor, item.catalog, item.lot, item.location, item.owner].join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+
+      list.innerHTML = '';
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="empty-state">No reagents match "${q}".${q ? '' : ''}</div>`;
+        return;
+      }
+
+      filtered.forEach(item => {
+        const low = isLowAmount(item);
+        const expiring = isExpiringSoon(item);
+        const div = document.createElement('div');
+        div.className = 'inv-item' + (low ? ' low' : '') + (invOpenId === item.id ? ' open' : '');
+
+        const displayName = item.name || '(unnamed reagent)';
+        let metaBits = [];
+        if (item.category) metaBits.push(`<span class="cat-pill">${item.category}</span>`);
+        if (item.location) metaBits.push(item.location);
+        if (item.expiry) metaBits.push(`exp ${item.expiry}${expiring ? ' ⚠' : ''}`);
+
+        div.innerHTML = `
+      <div class="inv-head" data-id="${item.id}">
+        <div class="info">
+          <div class="iname">${displayName}</div>
+          <div class="imeta">${metaBits.join(' · ')}</div>
+        </div>
+        ${item.amount ? `<span class="amount-pill">${item.amount}</span>` : ''}
+        <span class="chevron">▶</span>
+      </div>
+      <div class="inv-body">
+        ${renderInvForm(item)}
+      </div>
+    `;
+        list.appendChild(div);
+      });
+
+      // bind open/close
+      list.querySelectorAll('.inv-head').forEach(head => {
+        head.addEventListener('click', () => {
+          const id = head.dataset.id;
+          invOpenId = (invOpenId === id) ? null : id;
+          renderInventory();
+        });
+      });
+
+      // bind form fields
+      list.querySelectorAll('.inv-field').forEach(el => {
+        el.addEventListener('input', (e) => {
+          const id = e.target.dataset.id;
+          const field = e.target.dataset.field;
+          if (!invDraft[id]) invDraft[id] = {};
+          invDraft[id][field] = e.target.value;
+        });
+      });
+
+      // bind save/delete/cancel
+      list.querySelectorAll('.save-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.id;
+          const idx = inventory.findIndex(i => i.id === id);
+          if (idx === -1) return;
+          const draft = invDraft[id] || {};
+          inventory[idx] = { ...inventory[idx], ...draft, _isNew: false };
+          delete invDraft[id];
+          saveInventory(inventory);
+          invOpenId = null;
+          renderInventory();
+        });
+      });
+      list.querySelectorAll('.del-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.id;
+          inventory = inventory.filter(i => i.id !== id);
+          delete invDraft[id];
+          saveInventory(inventory);
+          invOpenId = null;
+          renderInventory();
+        });
+      });
+    }
+
+    function renderInvForm(item) {
+      const v = (field) => (invDraft[item.id] && invDraft[item.id][field] !== undefined) ? invDraft[item.id][field] : (item[field] || '');
+      return `
+    <div class="inv-grid">
+      <div class="full">
+        <label>Name</label>
+        <input class="inv-field" data-id="${item.id}" data-field="name" value="${v('name')}" placeholder="e.g. Anti-GAPDH (rabbit)">
+      </div>
+      <div>
+        <label>Category</label>
+        <select class="inv-field" data-id="${item.id}" data-field="category">
+          ${INV_CATEGORIES.map(c => `<option ${c === v('category') ? 'selected' : ''}>${c}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label>Vendor</label>
+        <input class="inv-field" data-id="${item.id}" data-field="vendor" value="${v('vendor')}" placeholder="e.g. NEB">
+      </div>
+      <div>
+        <label>Catalog #</label>
+        <input class="inv-field" data-id="${item.id}" data-field="catalog" value="${v('catalog')}">
+      </div>
+      <div>
+        <label>Lot #</label>
+        <input class="inv-field" data-id="${item.id}" data-field="lot" value="${v('lot')}">
+      </div>
+      <div>
+        <label>Storage condition</label>
+        <input class="inv-field" data-id="${item.id}" data-field="storage" value="${v('storage')}" placeholder="e.g. -20°C">
+      </div>
+      <div>
+        <label>Amount left</label>
+        <input class="inv-field" data-id="${item.id}" data-field="amount" value="${v('amount')}" placeholder="e.g. ~80 µL or 15%">
+      </div>
+      <div class="full">
+        <label>Location</label>
+        <input class="inv-field" data-id="${item.id}" data-field="location" value="${v('location')}" placeholder="e.g. Freezer A · Shelf2 · BoxA · B07">
+      </div>
+      <div>
+        <label>Expiration date</label>
+        <input class="inv-field" data-id="${item.id}" data-field="expiry" type="date" value="${v('expiry')}">
+      </div>
+      <div>
+        <label>Owner</label>
+        <input class="inv-field" data-id="${item.id}" data-field="owner" value="${v('owner')}" placeholder="e.g. Alice">
+      </div>
+    </div>
+    <div class="inv-actions">
+      <button class="save-btn" data-id="${item.id}">Save</button>
+      <button class="del-btn" data-id="${item.id}">Delete</button>
+    </div>
+  `;
+    }
+
+    document.getElementById('invSearch').addEventListener('input', renderInventory);
+
+    document.getElementById('invAdd').addEventListener('click', () => {
+      const item = newInvItem();
+      inventory.unshift(item);
+      invOpenId = item.id;
+      saveInventory(inventory);
+      renderInventory();
+      // scroll into view
+      setTimeout(() => {
+        const head = document.querySelector(`.inv-head[data-id="${item.id}"]`);
+        if (head) head.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 50);
+    });
+
+    renderInventory();
+
+
+  </script>
+</body>
+
+</html>
