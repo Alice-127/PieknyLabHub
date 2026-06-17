@@ -846,13 +846,19 @@
     // ---------- Templates ----------
     const TEMPLATES = {
       pbs: {
-        name: "PBS (1X)",
+        name: "10X PBS",
         type: "fixed",
-        note: "From 10X stock, diluted 1:10 to 1X. For your target volume, add (volume ÷ 10) of 10X stock and fill the rest with water — or use the Dilution tab for an exact calculation.",
-        ingredients: []
+        note: "pH will be ~7.4 after diluted to 1X; Sterilize by autoclaving after",
+        defaultVolMl: 1000,
+        ingredients: [
+          { name: "NaCl", mode: "concPerL", amount: 80, unit: "g" },
+          { name: "KCl", mode: "concPerL", amount: 2.0, unit: "g" },
+          { name: "Na2HPO4", mode: "concPerL", amount: 14.4, unit: "g" },
+          { name: "KH2PO4", mode: "concPerL", amount: 2.4, unit: "g" },
+        ]
       },
       tbe: {
-        name: "10X TBE",
+        name: "10X TBE (pH ~6.8)",
         type: "fixed",
         defaultVolMl: 1000,
         ingredients: [
@@ -876,7 +882,6 @@
         name: "NGM plates",
         type: "fixed",
         defaultVolMl: 1000,
-        note: "Nematode growth medium. Autoclave before pouring plates.",
         ingredients: [
           { name: "NaCl", mode: "concPerL", amount: 3, unit: "g" },
           { name: "Agar", mode: "concPerL", amount: 17, unit: "g" },
@@ -898,7 +903,6 @@
         name: "SDS-PAGE running buffer (1X)",
         type: "fixed",
         defaultVolMl: 1000,
-        note: "Tris-Glycine-SDS running buffer, ready to use at 1X.",
         ingredients: [
           { name: "10X running buffer", mode: "concPerL", amount: 100, unit: "mL" },
           { name: "10% SDS", mode: "concPerL", amount: 10, unit: "mL" },
@@ -908,7 +912,6 @@
         name: "Transfer buffer (1X)",
         type: "fixed",
         defaultVolMl: 1000,
-        note: "Western blot wet/semi-dry transfer buffer.",
         ingredients: [
           { name: "10X running buffer", mode: "concPerL", amount: 100, unit: "mL" },
           { name: "Methanol", mode: "concPerL", amount: 200, unit: "mL" },
@@ -926,14 +929,14 @@
       pcr: {
         name: "PCR master mix (per reaction → batch)",
         type: "perReaction",
-        note: "Enter per-reaction volumes; scaled to sample number.",
         ingredients: [
           { name: "Pfu buffer 10X", mode: "perRxn", amount: 2.5 },
           { name: "dNTP (10mM)", mode: "perRxn", amount: 0.5 },
-          { name: "Template DNA", mode: "perRxn", amount: 1 },
+          { name: "Template DNA", mode: "perRxn", amount: null, placeholder: "varies" },
           { name: "Primer forward (10 µM)", mode: "perRxn", amount: 1.25 },
           { name: "Primer reverse (10 µM)", mode: "perRxn", amount: 1.25 },
           { name: "Pfu turbo AD", mode: "perRxn", amount: 0.5 },
+          { name: "Water", mode: "perRxn", amount: null, auto: "fillRxn" },
         ],
         rxnVolume: 25
       },
@@ -1007,14 +1010,15 @@
           <input data-field="amount" data-idx="${idx}" type="number" value="${ing.amount}" step="any">
         </div>`;
         } else if (ing.mode === 'perRxn') {
+          const isAuto = !!ing.auto;
           fieldsHtml = `
         <div>
           <label>Name</label>
-          <input data-field="name" data-idx="${idx}" value="${ing.name}">
+          <input data-field="name" data-idx="${idx}" value="${ing.name}" ${isAuto ? 'disabled' : ''}>
         </div>
         <div>
           <label>Per-reaction volume (µL)</label>
-          <input data-field="amount" data-idx="${idx}" type="number" value="${ing.amount}" step="any">
+          <input data-field="amount" data-idx="${idx}" type="number" value="${ing.amount === null || ing.amount === undefined ? '' : ing.amount}" placeholder="${ing.placeholder || ''}" step="any" ${isAuto ? 'disabled' : ''}>
         </div>`;
         }
 
@@ -1040,7 +1044,7 @@
       const idx = +e.target.dataset.idx;
       const field = e.target.dataset.field;
       let val = e.target.value;
-      if (['amount'].includes(field)) val = parseFloat(val);
+      if (field === 'amount') val = (val === '') ? null : parseFloat(val);
       ingredients[idx][field] = val;
       computeRecipe();
     }
@@ -1076,6 +1080,25 @@
       let warnings = [];
       let usedVolumeMl = 0; // volume contributed by liquid stock additions (for "fill to" calc)
 
+      // for perReaction templates, resolve any "auto: fillRxn" ingredient (e.g. water)
+      // to whatever volume remains after the other (known) ingredients.
+      if (tpl.type === 'perReaction' && tpl.rxnVolume) {
+        const knownTotal = ingredients
+          .filter(i => i.mode === 'perRxn' && !i.auto)
+          .reduce((s, i) => s + (i.amount || 0), 0);
+        const autoIdx = ingredients.findIndex(i => i.mode === 'perRxn' && i.auto === 'fillRxn');
+        if (autoIdx !== -1) {
+          const autoIng = ingredients[autoIdx];
+          const remainder = tpl.rxnVolume - knownTotal;
+          autoIng.amount = remainder;
+          const autoInput = ingredientList.querySelector(`input[data-field="amount"][data-idx="${autoIdx}"]`);
+          if (autoInput) autoInput.value = fmt(remainder);
+          if (remainder < -1e-9) {
+            warnings.push(`${autoIng.name}: other ingredients already exceed the ${fmt(tpl.rxnVolume)} µL reaction volume by ${fmt(-remainder)} µL.`);
+          }
+        }
+      }
+
       ingredients.forEach(ing => {
         if (ing.mode === 'concPerL') {
           // amount per liter -> scale to target volume
@@ -1089,7 +1112,10 @@
         } else if (ing.mode === 'perRxn') {
           const ns = parseFloat(document.getElementById('numSamples').value) || 1;
           const amt = (ing.amount || 0) * ns;
-          rows.push({ label: ing.name, value: amt, unit: 'µL', sub: `${fmt(ing.amount)} µL × ${fmt(ns)} rxn` });
+          const label = ing.placeholder && (ing.amount === null || ing.amount === undefined)
+            ? `${ing.name} <span class="hint" style="display:inline;">(${ing.placeholder})</span>`
+            : ing.name;
+          rows.push({ label, value: amt, unit: 'µL', sub: `${ing.amount === null || ing.amount === undefined ? '—' : fmt(ing.amount)} µL × ${fmt(ns)} rxn` });
         }
       });
 
