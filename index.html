@@ -232,6 +232,27 @@
       font-weight: 600;
     }
 
+    .result td:last-child .row-value-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .result input.row-check {
+      width: 16px;
+      height: 16px;
+      flex: none;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .result tr.row-done td:first-child,
+    .result tr.row-done .row-value-text {
+      text-decoration: line-through;
+      opacity: 0.45;
+    }
+
     .result .total {
       border-top: 2px solid var(--accent);
       margin-top: 6px;
@@ -247,6 +268,10 @@
       text-align: left;
       font-family: var(--sans);
       color: var(--accent);
+    }
+
+    .result .fill-row .row-value-wrap {
+      justify-content: space-between;
     }
 
     .warning {
@@ -936,7 +961,7 @@
           { name: "Primer forward (10 µM)", mode: "perRxn", amount: 1.25 },
           { name: "Primer reverse (10 µM)", mode: "perRxn", amount: 1.25 },
           { name: "Pfu turbo AD", mode: "perRxn", amount: 0.5 },
-          { name: "Water", mode: "perRxn", amount: null, auto: "fillRxn" },
+          { name: "Nuclease-free water", mode: "perRxn", amount: null, auto: "fillRxn" },
         ],
         rxnVolume: 25
       },
@@ -1035,7 +1060,7 @@
           const idx = +e.target.dataset.idx;
           ingredients.splice(idx, 1);
           renderIngredients();
-          computeRecipe();
+          computeRecipe(true);
         });
       });
     }
@@ -1046,13 +1071,13 @@
       let val = e.target.value;
       if (field === 'amount') val = (val === '') ? null : parseFloat(val);
       ingredients[idx][field] = val;
-      computeRecipe();
+      computeRecipe(true);
     }
 
     document.getElementById('addIngredient').addEventListener('click', () => {
       ingredients.push({ name: "New reagent", mode: "concPerL", amount: 1, unit: "g" });
       renderIngredients();
-      computeRecipe();
+      computeRecipe(true);
     });
 
     // ---------- Recipe computation ----------
@@ -1072,7 +1097,29 @@
       return (Math.round(n * 10000) / 10000).toString();
     }
 
-    function computeRecipe() {
+    // ---------- Checklist state (per template, cleared on recompute) ----------
+    const recipeCheckedRows = {}; // { templateKey: Set(rowIndex) }
+
+    function getCheckedSet(key) {
+      if (!recipeCheckedRows[key]) recipeCheckedRows[key] = new Set();
+      return recipeCheckedRows[key];
+    }
+
+    function toggleRowChecked(key, idx, tr) {
+      const set = getCheckedSet(key);
+      if (set.has(idx)) {
+        set.delete(idx);
+        tr.classList.remove('row-done');
+      } else {
+        set.add(idx);
+        tr.classList.add('row-done');
+      }
+    }
+
+    function computeRecipe(resetChecks) {
+      if (resetChecks) {
+        recipeCheckedRows[currentTemplate] = new Set();
+      }
       const targetMl = getEffectiveTotalVolMl();
       const tpl = TEMPLATES[currentTemplate];
 
@@ -1124,9 +1171,13 @@
 
       // render
       const out = document.getElementById('recipeResult');
+      const checkedSet = getCheckedSet(currentTemplate);
+      let rowIdx = 0;
       let html = '<table>';
       rows.forEach(r => {
-        html += `<tr><td>${r.label}${r.sub ? `<div class="hint" style="margin:2px 0 0;">${r.sub}</div>` : ''}</td><td>${fmt(r.value)} ${r.unit}</td></tr>`;
+        const i = rowIdx++;
+        const isDone = checkedSet.has(i);
+        html += `<tr data-row-idx="${i}" class="${isDone ? 'row-done' : ''}"><td>${r.label}${r.sub ? `<div class="hint" style="margin:2px 0 0;">${r.sub}</div>` : ''}</td><td><span class="row-value-wrap"><span class="row-value-text">${fmt(r.value)} ${r.unit}</span><input type="checkbox" class="row-check" data-row-idx="${i}" ${isDone ? 'checked' : ''}></span></td></tr>`;
       });
 
       if (tpl.type === 'perReaction') {
@@ -1140,7 +1191,9 @@
           const scaledFrom = tpl.fillFromMl * (targetMl / tpl.defaultVolMl);
           fillLabel += ` <span class="hint" style="display:inline;">(start with ~${fmt(scaledFrom)} mL H₂O)</span>`;
         }
-        html += `<tr class="total fill-row"><td colspan="2">${fillLabel}</td></tr>`;
+        const fillIdx = rowIdx++;
+        const fillDone = checkedSet.has(fillIdx);
+        html += `<tr class="total fill-row ${fillDone ? 'row-done' : ''}" data-row-idx="${fillIdx}"><td colspan="2"><span class="row-value-wrap"><span class="row-value-text">${fillLabel}</span><input type="checkbox" class="row-check" data-row-idx="${fillIdx}" ${fillDone ? 'checked' : ''}></span></td></tr>`;
       } else {
         html += `<tr class="total"><td>Total volume</td><td>${fmt(targetMl)} mL</td></tr>`;
       }
@@ -1152,9 +1205,17 @@
       out.innerHTML = html;
     }
 
-    // listeners for batch inputs
+    // listeners for batch inputs — any value change invalidates the checklist
     ['totalVol', 'numSamples', 'perSampleVol'].forEach(id => {
-      document.getElementById(id).addEventListener('input', computeRecipe);
+      document.getElementById(id).addEventListener('input', () => computeRecipe(true));
+    });
+
+    // checklist checkboxes — toggling doesn't recompute, just marks the row done
+    document.getElementById('recipeResult').addEventListener('change', (e) => {
+      if (!e.target.classList.contains('row-check')) return;
+      const idx = +e.target.dataset.rowIdx;
+      const tr = e.target.closest('tr');
+      toggleRowChecked(currentTemplate, idx, tr);
     });
 
     // init
